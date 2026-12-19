@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Resume vs Job Description Matcher</title>
+<meta name="claude:search" content="A web tool for students and job seekers: upload or paste a resume (PDF, DOCX, TXT), paste a job description, and get a match score, matched and missing keywords, a resume strength checklist and tips. An optional AI review by Claude gives truthful rewrite suggestions. It rejects files that are not resumes. Similar to an ATS resume checker.">
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--text:#161b22;--muted:#5d6672;--line:#dde2ea;--accent:#2f6df6;--ok:#17803f;--okbg:#e2f4e9;--bad:#b83232;--badbg:#fbe6e6;--warn:#8a5a00;--warnbg:#fff1d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12151a;--card:#1b1f26;--text:#eceff4;--muted:#9aa4b2;--line:#2b313b;--accent:#6b9bff;--ok:#5fd08c;--okbg:#16301f;--bad:#ff8f8f;--badbg:#361b1b;--warn:#ffcb6b;--warnbg:#3a2d10}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12151a;--card:#1b1f26;--text:#eceff4;--muted:#9aa4b2;--line:#2b313b;--accent:#6b9bff;--ok:#5fd08c;--okbg:#16301f;--bad:#ff8f8f;--badbg:#361b1b;--warn:#ffcb6b;--warnbg:#3a2d10}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.55rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+.step{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:.8rem;font-weight:700;align-items:center;justify-content:center;margin-right:8px}
+h2{font-size:1.05rem;margin:0 0 8px;display:flex;align-items:center}
+textarea{width:100%;min-height:130px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;resize:vertical}
+.drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:14px;text-align:center;cursor:pointer;margin-bottom:10px;color:var(--muted)}
+.drop input{display:block;margin:8px auto 0;max-width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button{padding:12px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+button.p{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.6;cursor:wait}
+.msg{margin-top:12px;padding:10px 12px;border-radius:10px;font-weight:600}
+.msg.bad{background:var(--badbg);color:var(--bad)}
+.msg.warn{background:var(--warnbg);color:var(--warn)}
+.msg.ok{background:var(--okbg);color:var(--ok)}
+.hide{display:none}
+.score{font-size:2.2rem;font-weight:800;margin-top:8px}
+.fchip{background:var(--okbg);color:var(--ok);padding:8px 12px;border-radius:10px;font-weight:600;margin-bottom:8px}
+details summary{cursor:pointer;color:var(--accent);font-weight:600;margin:6px 0}
+.top{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.ring{--p:0;width:120px;height:120px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--line) 0);display:flex;align-items:center;justify-content:center;flex:none}
+.ring b{width:92px;height:92px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:1.7rem}
+.subs{flex:1;min-width:180px}
+.subs div{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:4px 10px;border-radius:999px;font-size:.85rem}
+.chip.ok{background:var(--okbg);color:var(--ok)}
+.chip.bad{background:var(--badbg);color:var(--bad)}
+ul{padding-left:20px;margin:6px 0 0}
+li.y::marker{color:var(--ok)}li.n::marker{color:var(--bad)}
+small,.muted{color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<h1>Resume vs Job Description Matcher</h1>
+<p class="sub">Check how well your resume fits a job, fix the gaps, and get an optional AI review. Files are read in your browser.</p>
+
+<div class="card">
+<h2><span class="step">1</span>Your resume</h2>
+<label class="drop" for="file">Tap to upload resume (PDF, DOCX or TXT)<input type="file" id="file" accept=".pdf,.docx,.txt,.md"></label>
+<div id="fstat" class="fchip hide"></div>
+<details id="rbox" open><summary>Resume text (tap to view, edit or paste)</summary><textarea id="cv" placeholder="Paste your resume text here…"></textarea></details>
+</div>
+
+<div class="card">
+<h2><span class="step">2</span>Job description</h2>
+<textarea id="jd" placeholder="Paste the full job description here…"></textarea>
+</div>
+
+<div class="row">
+<button class="p" id="ai" type="button">AI deep match</button>
+<button class="p" id="go" type="button">Quick check</button>
+<button id="demo" type="button">Try sample</button>
+<button id="clr" type="button">Clear all</button>
+</div>
+<div id="msg" class="msg hide"></div>
+<div class="row"><button id="force" type="button" class="hide">This is my resume, use it anyway</button></div>
+
+<div class="card hide" id="aicard"><h2>AI review by Claude</h2><small>Your text is sent to Claude only when you press the AI button.</small><div id="aitext"></div></div>
+
+<section id="out" class="hide">
+<div class="card top">
+<div class="ring" id="ring"><b id="score">0%</b></div>
+<div class="subs">
+<div><span>Keyword match</span><b id="s1">0%</b></div>
+<div><span>Resume strength</span><b id="s2">0%</b></div>
+<small id="verdict"></small>
+</div>
+</div>
+<div class="card"><h2>Matched keywords</h2><div class="chips" id="hit"></div></div>
+<div class="card"><h2>Missing keywords</h2><div class="chips" id="miss"></div><small>Add these only if you truly have the skill.</small></div>
+<div class="card"><h2>Resume strength checklist</h2><ul id="checks"></ul></div>
+<div class="card"><h2>Tips</h2><ul id="tips"></ul></div>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i);};
+var lastText="",forcedText="";
+var STOP=new Set("a an the and or of to in on for with is are be as at by from this that will you your we our us it its their they not can able have has had must should would could than then also such other into over under about across per via etc job role team work working experience years year strong good new using use including include looking required requirements preferred plus ability skills skill knowledge understanding responsibilities responsible candidate candidates company who what when where which while within without more most all any each both well like make help need needs needed build builds write writes unit develop developer developers development apply welcome fresher freshers join opportunity opportunities basic basics hiring position salary location full time part remote hybrid office day days month months week weeks tests test collaborate ensure support provide perform create maintain deliver manage".split(" "));
+var SKILLS=["python","java","javascript","typescript","c++","c#","c programming","sql","mysql","postgresql","mongodb","sqlite","html","css","bootstrap","tailwind","react","angular","vue","node","express","django","flask","fastapi","spring","php","laravel","kotlin","swift","android","flutter","git","github","linux","docker","kubernetes","aws","azure","gcp","api","rest","json","excel","power bi","tableau","pandas","numpy","machine learning","deep learning","data analysis","data science","data structures","algorithms","oop","dbms","unit testing","testing","agile","scrum","firebase","figma","wordpress","seo","networking","cyber security","communication","teamwork","problem solving","leadership","time management"];
+var ALIAS=[["js","javascript"],["reactjs","react"],["react.js","react"],["node.js","node"],["nodejs","node"],["expressjs","express"],["ml","machine learning"],["cpp","c++"],["postgres","postgresql"],["mongo","mongodb"],["dsa","data structures"],["ds","data structures"],["oops","oop"],["object oriented","oop"],["restful","rest"],["rest apis","rest"],["apis","api"],["ci cd","testing"],["problem-solving","problem solving"],["team work","teamwork"],["communication skills","communication"],["power-bi","power bi"],["powerbi","power bi"]];
+function mk(t,txt,c){var e=document.createElement(t);if(txt)e.textContent=txt;if(c)e.className=c;return e;}
+function norm(t){
+var x=" "+t.toLowerCase().replace(/[^a-z0-9+#.\-\s]/g," ").replace(/\s+/g," ")+" ";
+ALIAS.forEach(function(p){x=x.split(" "+p[0]+" ").join(" "+p[1]+" ");});
+return x.replace(/-/g," ");}
+function wordsOf(t){return norm(t).trim().split(" ").map(function(w){return w.replace(/^\.+|\.+$/g,"");}).filter(function(w){return w.length>2&&!STOP.has(w)&&!/^\d+$/.test(w);});}
+function has(text,k){return text.indexOf(" "+k+" ")>-1||text.indexOf(" "+k+"s ")>-1;}
+function msg(t,type){var m=$("msg");if(!t){m.className="msg hide";m.textContent="";return;}m.className="msg "+type;m.textContent=t;}
+function cnt(t){var s=t.trim();return s?s.split(/\s+/).length:0;}
+var NOT_RESUME="This does not look like a resume. Please upload your actual resume (PDF, DOCX or TXT) with sections like Education, Skills and Projects.";
+function resumeCheck(t){
+var secs=[/\beducation\b|\bacademic/i,/\b(skills|technical skills|technologies)\b/i,/\bprojects?\b/i,/\b(experience|internship|work history)\b/i,/\b(certifications?|achievements?|awards?)\b/i,/\b(objective|summary|profile)\b/i];
+var contact=[/[\w.+-]+@[\w-]+\.[a-z]{2,}/i,/\+?\d[\d\s-]{8,}\d/,/linkedin|github|portfolio/i];
+var neg=[/offer letter|letter of (offer|intent|appointment)|appointment letter|experience letter|relieving letter/i,/\bdear\s+\w+/i,/we are (pleased|delighted|happy) to/i,/\b(ctc|stipend|salary|compensation)\b/i,/joining date|date of joining|start date|reporting date/i,/sincerely|yours faithfully|best regards|warm regards/i,/terms and conditions|non.?disclosure|confidentiality/i,/invoice|receipt|bill to|\bgst\b|certificate of (completion|appreciation)/i];
+var sc=secs.filter(function(r){return r.test(t);}).length,cc=contact.filter(function(r){return r.test(t);}).length,nc=neg.filter(function(r){return r.test(t);}).length;
+return {ok:cnt(t)>=60&&sc>=3&&cc>=1&&nc<2,letter:nc>=2};}
+function readFile(f){
+var n=f.name.toLowerCase();
+if(/\.(txt|md)$/.test(n))return f.text();
+if(/\.docx$/.test(n)){
+if(!window.JSZip)return Promise.reject(new Error("lib"));
+return f.arrayBuffer().then(function(b){return JSZip.loadAsync(b);}).then(function(z){return z.file("word/document.xml").async("string");}).then(function(x){return x.replace(/<\/w:p>/g,"\n").replace(/<[^>]+>/g," ").replace(/[ \t]+/g," ");});}
+if(/\.pdf$/.test(n)){
+if(!window.pdfjsLib)return Promise.reject(new Error("lib"));
+return f.arrayBuffer().then(function(b){return pdfjsLib.getDocument({data:b}).promise;}).then(function(pdf){
+var p=[];for(var i=1;i<=pdf.numPages;i++){p.push(pdf.getPage(i).then(function(pg){return pg.getTextContent();}).then(function(c){return c.items.map(function(s){return s.str;}).join(" ");}));}
+return Promise.all(p);}).then(function(a){return a.join("\n");});}
+return Promise.reject(new Error("type"));}
+$("file").addEventListener("change",function(){
+var fi=$("file"),f=fi.files[0],st=$("fstat");
+if(!f)return;
+if(f.size>8000000){st.className="hide";st.textContent="";msg("File is too big. Please use a file under 8 MB.","bad");fi.value="";return;}
+st.className="fchip";st.textContent="Reading file…";msg("");$("force").className="hide";
+readFile(f).then(function(t){
+var c=resumeCheck(t);
+if(!c.ok){$("cv").value="";lastText=t;if(cnt(t)>=20&&!c.letter)$("force").className="";st.className="hide";st.textContent="";msg(cnt(t)<20?"Could not read text from this file. It may be a scanned image. Paste your resume text instead.":(c.letter?"This looks like an offer letter or another document, not a resume. Please upload your resume.":NOT_RESUME),"bad");fi.value="";return;}
+$("cv").value=t.trim();st.className="fchip";st.textContent="Loaded: "+f.name+" ("+cnt(t)+" words)";$("rbox").open=false;msg("Resume loaded. Now paste the job description.","ok");
+}).catch(function(e){st.className="hide";st.textContent="";fi.value="";msg(e&&e.message==="type"?"Please upload a PDF, DOCX or TXT file.":"Could not read this file. Paste your resume text instead.","bad");});
+});
+function validate(){
+var jd=$("jd").value,cv=$("cv").value,cr;
+if(cnt(cv)<20){msg("Please upload or paste your resume first.","bad");return null;}
+cr=resumeCheck(cv);
+if(cv.trim()!==forcedText&&!cr.ok){msg(cr.letter?"This looks like an offer letter or another document, not a resume. Please upload your resume.":NOT_RESUME,"bad");return null;}
+var jw=cnt(jd);
+if(jw<3){msg("Please paste the job description. Even the role and key skills work, like Software Engineer, Python, SQL.","bad");return null;}
+msg(jw<25?"Short job description, so the match is rough. Paste the full job posting for a better result.":"","warn");
+return {jd:jd,cv:cv};}
+function chips(id,arr,cls){var el=$(id);el.textContent="";if(!arr.length){el.appendChild(mk("small","None"));return;}arr.forEach(function(k){el.appendChild(mk("span",k,"chip "+cls));});}
+function run(){
+var v=validate();if(!v)return;
+var jd=v.jd,cv=v.cv,jn=norm(jd),cn=norm(cv),keys=[],seen={};
+SKILLS.forEach(function(s){if(has(jn,s)&&!seen[s]){seen[s]=1;keys.push(s);}});
+if(keys.length<6){var freq={};wordsOf(jd).forEach(function(w){freq[w]=(freq[w]||0)+1;});
+Object.keys(freq).sort(function(a,b){return freq[b]-freq[a]||b.length-a.length;}).slice(0,10).forEach(function(w){
+if(keys.length>=10)return;
+var dup=keys.some(function(k){return k.indexOf(w)>-1||w.indexOf(k)>-1;});
+if(!dup&&!seen[w]){seen[w]=1;keys.push(w);}});}
+var hit=[],miss=[];keys.forEach(function(k){(has(cn,k)?hit:miss).push(k);});
+var kw=keys.length?Math.round(hit.length/keys.length*100):0;
+var words=cnt(cv);
+var checks=[
+["Email address",/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(cv)],
+["Phone number",/\+?\d[\d\s-]{8,}\d/.test(cv)],
+["GitHub, LinkedIn or portfolio link",/linkedin|github|portfolio/i.test(cv)],
+["Education section",/education|bca|bachelor|b\.?\s?tech|university|college/i.test(cv)],
+["Skills section",/skills?|technologies|tools/i.test(cv)],
+["Projects or experience",/project|intern|experience/i.test(cv)],
+["Numbers that show impact",/\d/.test(cv.replace(/[\w.+-]+@[\w-]+\.[a-z]{2,}|\+?\d[\d\s-]{8,}\d/g,""))],
+["Good length (150 to 700 words)",words>=150&&words<=700]];
+var ok=checks.filter(function(c){return c[1];}).length,sp=Math.round(ok/checks.length*100);
+var total=Math.round(kw*0.7+sp*0.3);
+$("out").className="";
+$("ring").style.setProperty("--p",total);$("score").textContent=total+"%";
+$("s1").textContent=kw+"%";$("s2").textContent=sp+"%";
+$("verdict").textContent=total>=75?"Strong match. Polish it and apply.":total>=50?"Decent match. Add the missing skills you really have.":"Low match. Tailor your resume before applying.";
+chips("hit",hit,"ok");chips("miss",miss,"bad");
+var cl=$("checks");cl.textContent="";checks.forEach(function(c){cl.appendChild(mk("li",(c[1]?"Done: ":"Missing: ")+c[0],c[1]?"y":"n"));});
+var tips=[];
+if(miss.length)tips.push("Mention these where true: "+miss.slice(0,5).join(", ")+".");
+checks.forEach(function(c){if(!c[1])tips.push("Fix: "+c[0]+".");});
+tips.push("Use the same wording as the job description for skills you really have.");
+var tl=$("tips");tl.textContent="";tips.forEach(function(t){tl.appendChild(mk("li",t));});
+$("out").scrollIntoView({behavior:"smooth"});}
+function lst(title,arr){var d=mk("div");d.style.marginTop="14px";d.appendChild(mk("b",title));var u=mk("ul");arr.forEach(function(x){u.appendChild(mk("li",typeof x==="string"?x:"Before: "+(x.before||"")+" \u2192 After: "+(x.after||"")));});d.appendChild(u);return d;}
+function copyBox(title,text){var d=mk("div");d.style.marginTop="14px";d.appendChild(mk("b",title));var p=mk("p",text);d.appendChild(p);var b=mk("button","Copy");b.type="button";b.addEventListener("click",function(){
+var ok=function(){b.textContent="Copied";};
+var fb=function(){try{var t=document.createElement("textarea");t.value=text;document.body.appendChild(t);t.select();var r=document.execCommand("copy");document.body.removeChild(t);b.textContent=r?"Copied":"Select the text and copy it";}catch(e){b.textContent="Select the text and copy it";}};
+try{navigator.clipboard.writeText(text).then(ok,fb);}catch(e){fb();}});d.appendChild(b);return d;}
+function arr(x){return Array.isArray(x)?x.filter(function(i){return i;}):[];}
+$("ai").addEventListener("click",async function(){
+var v=validate();if(!v)return;
+var b=$("ai"),at=$("aitext"),acard=$("aicard");
+acard.className="card";at.textContent="Claude is reading your resume. This takes 10 to 30 seconds…";b.disabled=true;acard.scrollIntoView({behavior:"smooth"});
+try{
+var sample=window.claude?await claude.use("sample"):null;
+if(!sample){at.textContent="AI review is not available in this view. The Quick check still works.";return;}
+var forced=v.cv.trim()===forcedText;
+var r=await sample.json("You are an expert recruiter and career coach reviewing a student resume against a job description. First decide if the RESUME text is really a resume and if the JOB DESCRIPTION is really a job description or at least a role and skills list. Return ONLY JSON with keys: is_resume (boolean), is_job_description (boolean), score (0-100 number, how likely the resume passes screening for this job), summary (2 sentences), top_fixes (exactly 3 strings, the highest impact changes first), strengths (array of strings), gaps (array of strings), missing_keywords (array of strings the resume lacks but the job wants), rewrites (array of up to 4 objects with before and after strings, copying a real line from the resume as before), tailored_summary (a 3 line professional summary for the top of this resume, using only facts from the resume), interview_questions (array of 5 likely interview questions for this job). Never invent experience, skills or numbers: everything must stay truthful to the resume.\n\nJOB DESCRIPTION:\n"+v.jd.slice(0,6000)+"\n\nRESUME:\n"+v.cv.slice(0,6000),{modelTier:"default",cache:false});
+at.textContent="";
+if(r.is_resume===false&&!forced){at.appendChild(mk("p",NOT_RESUME));return;}
+at.appendChild(mk("div",String(Math.round(Number(r.score)||0))+"/100","score"));
+at.appendChild(mk("p",String(r.summary||"")));
+if(arr(r.top_fixes).length)at.appendChild(lst("Top 3 fixes",arr(r.top_fixes)));
+if(arr(r.strengths).length)at.appendChild(lst("Strengths",arr(r.strengths)));
+if(arr(r.gaps).length)at.appendChild(lst("Gaps",arr(r.gaps)));
+if(arr(r.missing_keywords).length)at.appendChild(lst("Missing keywords",arr(r.missing_keywords)));
+if(arr(r.rewrites).length)at.appendChild(lst("Better wording (truthful)",arr(r.rewrites)));
+if(r.tailored_summary)at.appendChild(copyBox("Suggested resume summary",String(r.tailored_summary)));
+if(arr(r.interview_questions).length)at.appendChild(lst("Likely interview questions",arr(r.interview_questions)));
+}catch(e){at.textContent=(e&&e.code==="not_granted")?"AI review was not allowed. The Quick check still works.":(e&&e.code==="rate_limited")?"Too many requests. Wait a minute and try again.":"AI review failed. Try again in a moment."+(e&&e.message?" ("+String(e.message).slice(0,80)+")":"");}
+finally{b.disabled=false;}
+});
+$("force").addEventListener("click",function(){
+forcedText=lastText.trim();$("cv").value=forcedText;$("rbox").open=false;
+var st=$("fstat");st.className="fchip";st.textContent="Using your file as resume ("+cnt(forcedText)+" words)";$("force").className="hide";msg("Resume accepted. Now paste the job description.","ok");});
+$("go").addEventListener("click",run);
+$("clr").addEventListener("click",function(){forcedText="";lastText="";$("force").className="hide";$("jd").value="";$("cv").value="";$("file").value="";$("fstat").className="hide";$("fstat").textContent="";$("rbox").open=true;msg("");$("out").className="hide";$("aicard").className="card hide";});
+$("demo").addEventListener("click",function(){
+$("jd").value="Junior Python Developer. We need a developer with Python, SQL and Git experience. You will build REST APIs using Flask, work with MySQL databases, write unit tests, and collaborate in an agile team. Good communication and problem solving skills are required. Experience with Linux and basic HTML and CSS is a plus. Freshers with strong project work are welcome to apply.";
+$("rbox").open=false;$("fstat").className="fchip";$("fstat").textContent="Loaded: sample-resume (sample)";$("cv").value="Rahul Kumar. Email: rahul@example.com. Phone: +91 98765 43210. GitHub: github.com/rahul. Education: BCA, ABC College, 2026. Skills: Python, SQL, HTML, CSS, Git, teamwork. Projects: Library Management System built with Python and MySQL, used by 200 members, with search and fine calculation features. College Event Website built with Flask, 300 registrations, deployed for the annual fest. Internship: Web development intern at a local company for 2 months, built 3 landing pages and fixed 15 bugs. Achievements: Won college hackathon 2025. Certification: Python course, 40 hours.";
+run();});
+})();
+</script>
+</body>
+</html>
